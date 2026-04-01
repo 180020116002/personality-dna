@@ -11,9 +11,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'build')));
 
 const API_KEY = process.env.GROQ_API_KEY;
-console.log('GROQ_API_KEY first 4 chars:', API_KEY ? API_KEY.slice(0, 4) : 'NOT LOADED');
-
-const groq = new Groq({ apiKey: API_KEY });
+console.log('GROQ_API_KEY loaded:', API_KEY ? 'YES' : 'NO — set it in Railway Variables');
 
 const buildPrompt = (answers) => `You are a savage but loving personality analysis AI.
 
@@ -48,6 +46,7 @@ app.post('/api/generate', async (req, res) => {
   }
 
   try {
+    const groq = new Groq({ apiKey: API_KEY });
     const completion = await groq.chat.completions.create({
       model: 'llama-3.3-70b-versatile',
       messages: [{ role: 'user', content: buildPrompt(answers) }],
@@ -74,6 +73,6 @@ app.use((req, res) => {
 });
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server running on port ${PORT}`);
 });
