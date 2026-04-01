@@ -181,25 +181,41 @@ function drawTraitCard(ctx, x, y, w, h, trait) {
   leftBar(ctx, x, y, 5, h, 12);
   ctx.fill();
 
-  const ix = x + 18;
-  const eSz = Math.round(h * 0.24), nSz = Math.round(h * 0.14), dSz = Math.round(h * 0.11);
+  const pad     = 20;
+  const ix      = x + pad;
+  const textMaxW = w - pad * 2 - 5; // 5px for left colour bar
+  const eSz     = Math.round(h * 0.22);
+  const dSz     = Math.round(h * 0.10);
 
+  // Emoji
   ctx.font      = `${eSz}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(trait.emoji, ix, y + Math.round(h * 0.40));
+  ctx.fillText(trait.emoji, ix, y + Math.round(h * 0.38));
 
-  ctx.font        = `bold ${nSz}px "Segoe UI","Arial",sans-serif`;
+  // Trait name — shrink font until it fits, never truncate
+  const nameText = trait.trait.toUpperCase();
+  let nSz = 18;
+  ctx.font = `bold ${nSz}px "Segoe UI","Arial",sans-serif`;
+  if (ctx.measureText(nameText).width > textMaxW) {
+    nSz = 15;
+    ctx.font = `bold ${nSz}px "Segoe UI","Arial",sans-serif`;
+  }
+  if (ctx.measureText(nameText).width > textMaxW) {
+    nSz = 13;
+    ctx.font = `bold ${nSz}px "Segoe UI","Arial",sans-serif`;
+  }
   ctx.fillStyle   = trait.color;
   ctx.shadowColor = trait.color;
   ctx.shadowBlur  = 8;
-  ctx.fillText(truncate(ctx, trait.trait.toUpperCase(), w - 40), ix, y + Math.round(h * 0.62));
+  ctx.fillText(nameText, ix, y + Math.round(h * 0.60));
   ctx.shadowBlur  = 0;
   ctx.shadowColor = 'transparent';
 
+  // Description
   ctx.font      = `${dSz}px "Segoe UI","Arial",sans-serif`;
   ctx.fillStyle = '#ffffff';
-  wrapText(ctx, trait.description, ix, y + Math.round(h * 0.76), w - 36, Math.round(dSz * 1.35), 3);
+  wrapText(ctx, trait.description, ix, y + Math.round(h * 0.76), textMaxW, Math.round(dSz * 1.35), 3);
 }
 
 function drawFooter(ctx, W, H) {
@@ -244,7 +260,7 @@ function buildShareCanvas(traits, name) {
 
   const padX = 48, startY = 218, gap = 16;
   const cardW = (W - padX * 2 - gap) / 2;
-  const cardH = (H - startY - 72 - gap * 3) / 4;
+  const cardH = Math.max(180, (H - startY - 72 - gap * 3) / 4);
 
   traits.forEach((t, i) => {
     drawTraitCard(ctx,
