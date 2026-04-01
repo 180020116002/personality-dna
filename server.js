@@ -13,6 +13,17 @@ app.use(express.static(path.join(__dirname, 'build')));
 const API_KEY = process.env.GROQ_API_KEY;
 console.log('GROQ_API_KEY loaded:', API_KEY ? 'YES' : 'NO — set it in Railway Variables');
 
+const FALLBACK_TRAITS = [
+  {"trait":"Chaos Cortex","emoji":"🌀","color":"#FF6B6B","description":"Thrives in disorder like it pays rent"},
+  {"trait":"Midnight Hunger Protocol","emoji":"🍕","color":"#00FFD1","description":"Snacks at 2am without guilt or regret"},
+  {"trait":"Selective Empathy Engine","emoji":"🧠","color":"#9B5DE5","description":"Feels deeply for dogs, less so for people"},
+  {"trait":"Caffeine Dependency Matrix","emoji":"☕","color":"#FFD93D","description":"Cannot function before the sacred morning ritual"},
+  {"trait":"Irrational Fear Processor","emoji":"😱","color":"#FF6B9D","description":"Scared of things that definitely cannot hurt you"},
+  {"trait":"Social Battery Depleter","emoji":"🔋","color":"#4ECDC4","description":"Recharges alone and calls it self-care"},
+  {"trait":"Overthinking Overdrive","emoji":"💭","color":"#45B7D1","description":"Replays every conversation from five years ago"},
+  {"trait":"Chaotic Neutral Navigator","emoji":"🎲","color":"#F7DC6F","description":"Makes decisions via vibes and gut feelings only"},
+];
+
 const buildPrompt = (answers) => `You are a savage but loving personality analysis AI.
 
 Given these 5 answers about a person:
@@ -22,10 +33,9 @@ Given these 5 answers about a person:
 - Word their friends really use to describe them: ${answers.word}
 - Most unhinged recurring habit: ${answers.chaos}
 
-Return ONLY a valid JSON array of exactly 8 personality DNA traits. No markdown, no code fences, no explanation — just the raw JSON array.
-
-Format:
-[{"trait":"Trait Name","emoji":"🔬","color":"#FF6B6B","description":"Savage one-liner about this trait"}]
+You must respond with ONLY a valid JSON array, no markdown, no explanation, no code blocks. Just the raw JSON array starting with [ and ending with ]. Example format:
+[{"trait":"Name","emoji":"🔥","color":"#FF6B6B","description":"Short funny line"}]
+Return exactly 8 traits.
 
 Rules:
 - trait: creative science-sounding name (e.g. "Chaos Cortex", "Midnight Hunger Protocol", "Selective Empathy Engine")
@@ -53,14 +63,22 @@ app.post('/api/generate', async (req, res) => {
       max_tokens: 1024,
     });
 
-    const text = completion.choices[0].message.content.trim();
+    let text = completion.choices[0].message.content.trim();
 
-    const match = text.match(/\[[\s\S]*\]/);
-    if (!match) {
-      return res.status(502).json({ error: 'Could not parse traits from Groq response' });
+    // Strip markdown code blocks if present
+    text = text.replace(/```json\s*/gi, '').replace(/```\s*/g, '');
+
+    let traits;
+    try {
+      const match = text.match(/\[[\s\S]*\]/);
+      if (!match) throw new Error('No JSON array found in response');
+      traits = JSON.parse(match[0]).slice(0, 8);
+    } catch (parseErr) {
+      console.error('JSON parse failed. Raw response:', text);
+      console.error('Parse error:', parseErr.message);
+      traits = FALLBACK_TRAITS;
     }
 
-    const traits = JSON.parse(match[0]).slice(0, 8);
     return res.json({ traits });
   } catch (err) {
     console.error(err);
