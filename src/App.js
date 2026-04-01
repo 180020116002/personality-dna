@@ -128,11 +128,6 @@ function wrapText(ctx, text, x, y, maxW, lineH, maxLines) {
   if (line) ctx.fillText(line, x, y);
 }
 
-function truncate(ctx, text, maxW) {
-  if (ctx.measureText(text).width <= maxW) return text;
-  while (text.length > 2 && ctx.measureText(text + '…').width > maxW) text = text.slice(0, -1);
-  return text + '…';
-}
 
 function drawBackground(ctx, W, H) {
   ctx.fillStyle = '#0a0a1a';
