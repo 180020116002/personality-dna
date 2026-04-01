@@ -6,12 +6,42 @@ import './App.css';
 ═══════════════════════════════════════════════════════════ */
 
 const QUESTIONS = [
-  { key: 'name',   question: "First, what's your name?",                   hint: "We'll put it on your DNA report.",                  placeholder: 'e.g. John'                            },
-  { key: 'food',   question: "What's your favorite food?",                 hint: 'Midnight snack counts.',                            placeholder: 'e.g. spicy ramen at 2am'               },
-  { key: 'fear',   question: "What's your biggest fear?",                  hint: 'The 3am kind.',                                     placeholder: 'e.g. getting called instead of texted'  },
-  { key: 'coffee', question: 'How do you take your coffee?',               hint: 'Or tea. Or emotional damage.',                      placeholder: 'e.g. iced, triple shot, barely alive'   },
-  { key: 'word',   question: 'One word your friends use to describe you?', hint: 'The honest one, not the kind one.',                 placeholder: 'e.g. chaotic, feral, delightful'        },
-  { key: 'chaos',  question: "What's your most chaotic trait?",            hint: 'The thing that would make a therapist take notes.', placeholder: 'e.g. I reorganize my life at 2am'       },
+  {
+    key: 'name',
+    question: "First, what's your name?",
+    hint: "Don't lie. The algorithm will know.",
+    placeholder: 'e.g. Alex',
+  },
+  {
+    key: 'food',
+    question: "What do you eat when everything's on fire?",
+    hint: '2am. Straight from the container. We are not here to judge. Much.',
+    placeholder: 'e.g. cereal from the box, cold pizza, my feelings',
+  },
+  {
+    key: 'fear',
+    question: "What's your most embarrassing irrational fear?",
+    hint: "The one your therapist would charge extra for.",
+    placeholder: 'e.g. someone reading my texts over my shoulder',
+  },
+  {
+    key: 'coffee',
+    question: 'How do you take your coffee?',
+    hint: 'Or tea. Or emotional damage in a cup. We accept all forms.',
+    placeholder: 'e.g. iced, triple shot, IV drip if it were legal',
+  },
+  {
+    key: 'word',
+    question: 'One word your friends use to describe you.',
+    hint: "The group chat word. Not the birthday card word.",
+    placeholder: 'e.g. chaotic, feral, somehow still employed',
+  },
+  {
+    key: 'chaos',
+    question: "What's your most unhinged recurring habit?",
+    hint: "The thing your future biographer will linger on uncomfortably.",
+    placeholder: "e.g. I reply 'on my way' and then get in the shower",
+  },
 ];
 
 const LOADING_MSGS = [
@@ -238,6 +268,45 @@ function downloadCanvas(canvas, filename) {
 }
 
 /* ═══════════════════════════════════════════════════════════
+   AURORA BACKGROUND
+═══════════════════════════════════════════════════════════ */
+
+const PARTICLES = Array.from({ length: 20 }, (_, i) => ({
+  id: i,
+  left:     `${5 + (i * 4.85) % 88}%`,
+  delay:    `${(i * 0.42) % 9}s`,
+  duration: `${7 + (i * 0.83) % 9}s`,
+  size:     `${2 + (i % 3)}px`,
+  color:    ['#00ffd1', '#9b5de5', '#ff6b9d'][i % 3],
+}));
+
+function AuroraBg() {
+  return (
+    <div className="aurora-bg" aria-hidden="true">
+      <div className="orb orb-1" />
+      <div className="orb orb-2" />
+      <div className="orb orb-3" />
+      <div className="orb orb-4" />
+      {PARTICLES.map(p => (
+        <div
+          key={p.id}
+          className="particle"
+          style={{
+            left: p.left,
+            animationDelay: p.delay,
+            animationDuration: p.duration,
+            width: p.size,
+            height: p.size,
+            background: p.color,
+            boxShadow: `0 0 6px ${p.color}, 0 0 14px ${p.color}`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════
    APP COMPONENT
 ═══════════════════════════════════════════════════════════ */
 
@@ -307,7 +376,7 @@ export default function App() {
     try {
       // exclude 'name' — it's for the image title, not the personality prompt
       const { name: _name, ...dnaAnswers } = answers;
-      const res  = await fetch('http://localhost:3001/api/generate', {
+      const res  = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ answers: dnaAnswers }),
@@ -340,6 +409,7 @@ export default function App() {
   if (screen === 'loading') {
     return (
       <div className="app loading-screen">
+        <AuroraBg />
         <div className="bg-tint" style={tintColor ? { backgroundColor: tintColor } : {}} />
         <div className="loading-box">
           <div className="loading-icon">🧬</div>
@@ -357,6 +427,7 @@ export default function App() {
   if (screen === 'results' && traits) {
     return (
       <div className="app results-screen">
+        <AuroraBg />
         <div className="bg-tint" style={tintColor ? { backgroundColor: tintColor } : {}} />
         <header className="results-header">
           <p className="badge">⚗️ SOUL ANALYSIS LAB</p>
@@ -398,6 +469,7 @@ export default function App() {
 
   return (
     <div className="app wizard-screen">
+      <AuroraBg />
       <div className="bg-tint" style={tintColor ? { backgroundColor: tintColor } : {}} />
       <div className="progress-track">
         <div className="progress-fill" style={{ width: `${progress}%` }} />
